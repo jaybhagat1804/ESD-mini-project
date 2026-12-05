@@ -1,3 +1,6 @@
+# ---------- Python ----------
+__pycache__/
+
 # ---------- Java / Maven ----------
 target/
 *.class
@@ -32,3 +35,4 @@ Thumbs.db
 
 # ---------- Generated docs ----------
 docs/db-design.html
+docs/report.html

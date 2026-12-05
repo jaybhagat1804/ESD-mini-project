@@ -219,11 +219,13 @@ To make another account an admin, insert it into `employees` with the Outreach d
 
 | File | Contents |
 |------|----------|
+| `docs/Project_Report.pdf` | Project report (architecture, design, security, testing, commit history) |
 | `docs/Database_Design.pdf` | Deliverable #2: class diagram, OR mapping, SQL scripts |
 | `docs/DEMO_GUIDE.md` | Demo script (normal / exception / OAuth flows), where-to-change map, viva Q&A |
 
-Regenerate the PDF after changing the SQL scripts or the design (needs Chrome or Edge):
+Regenerate the PDFs (needs Chrome or Edge):
 
 ```
 python docs/build_pdf.py
+python docs/build_report.py
 ```

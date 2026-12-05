@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Project Report – Placement Add Offer (8.4)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1f2937; line-height: 1.5; }
+  h1 { font-size: 15pt; margin: 0 0 10px; padding-bottom: 4px; border-bottom: 2px solid #2563eb; page-break-after: avoid; }
+  h2 { font-size: 12pt; margin: 16px 0 6px; page-break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 9.5pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 1px solid #d1d5db; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8.5pt; background: #f9fafb; border: 1px solid #e5e7eb;
+        padding: 8px; white-space: pre-wrap; page-break-inside: avoid; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+  a { color: #1d4ed8; }
+  .page-break { page-break-before: always; }
+  .figure { border: 1px solid #e5e7eb; padding: 6px; margin: 8px 0 4px; page-break-inside: avoid; text-align: center; }
+  .caption { text-align: center; font-size: 9pt; color: #6b7280; margin-bottom: 12px; }
+  .note { background: #eff6ff; border-left: 3px solid #2563eb; padding: 6px 10px; margin: 8px 0; }
+  .pass { color: #15803d; font-weight: 600; }
+
+  /* title page */
+  .title-page { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .title-page .course { font-size: 12pt; color: #6b7280; letter-spacing: .5px; }
+  .title-page .title { font-size: 26pt; font-weight: 700; margin: 18px 0 6px; }
+  .title-page .subtitle { font-size: 14pt; color: #374151; margin-bottom: 40px; }
+  .title-page table { width: 70%; margin: 0 auto; font-size: 11pt; }
+  .title-page td:first-child { width: 35%; background: #f9fafb; font-weight: 600; }
+  .toc li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ TITLE -->
+<div class="title-page">
+  <div class="course">CSE513B · ENTERPRISE SOFTWARE DEVELOPMENT · MINI PROJECT</div>
+  <div class="title">Academic ERP<br>Placement Add Offer</div>
+  <div class="subtitle">Use case 8.4 – Alumni &amp; Placement</div>
+  <table>
+    <tr><td>Student</td><td>{{STUDENT_NAME}}</td></tr>
+    <tr><td>Roll number</td><td>{{ROLL_NO}}</td></tr>
+    <tr><td>Allocated slice</td><td>8.4 Placement Add Offer</td></tr>
+    <tr><td>GitHub repository</td><td><a href="{{REPO_URL}}">{{REPO_URL}}</a></td></tr>
+    <tr><td>Date</td><td>{{DATE}}</td></tr>
+  </table>
+</div>
+
+<!-- ============================================================ TOC -->
+<h1 class="page-break">Contents</h1>
+<ol class="toc">
+  <li>Problem Statement</li>
+  <li>Requirements</li>
+  <li>Technology Stack</li>
+  <li>System Architecture</li>
+  <li>Database Design</li>
+  <li>Backend Design</li>
+  <li>Security – Google OAuth &amp; RBAC</li>
+  <li>Validation &amp; Exception Handling</li>
+  <li>Frontend Design</li>
+  <li>Testing</li>
+  <li>Installation &amp; Running</li>
+  <li>Development History (Git Commits)</li>
+  <li>Extending the Software</li>
+  <li>Conclusion &amp; Future Work</li>
+  <li>References</li>
+</ol>
+
+<!-- ============================================================ 1 -->
+<h1>1. Problem Statement</h1>
+<div class="note">
+  <strong>8.4 Placement Add Offer.</strong> Allow the employee of outreach department to login and create a new offer
+  by providing information such as organisation, domains (MTech CSE, iMTech ECE), specialisations (Theory &amp; Systems,
+  Data Science), minimum grade and maximum intake. For all constraints give an option to select multiple or no options
+  (e.g. organisation has no minimum grade criteria or accepts multiple domains).
+</div>
+<p>The project implements this use case as a full-stack web application – a React front-end, a Spring Boot back-end
+and a relational database – with Google OAuth login and role-based access control, following the layered design
+covered in class.</p>
+
+<!-- ============================================================ 2 -->
+<h1>2. Requirements</h1>
+<h2>2.1 Functional requirements</h2>
+<table>
+  <tr><th>ID</th><th>Requirement</th></tr>
+  <tr><td>FR1</td><td>Users log in with their Google account (OAuth 2.0 / OpenID Connect).</td></tr>
+  <tr><td>FR2</td><td>An employee of the <strong>Outreach</strong> department is an <strong>Admin</strong>; any other registered employee is a <strong>Normal User</strong>; unregistered accounts are rejected.</td></tr>
+  <tr><td>FR3</td><td>An Admin can create a placement offer with organisation, profile, description, maximum intake and minimum grade.</td></tr>
+  <tr><td>FR4</td><td>An offer can target <strong>zero or more domains</strong> – none means open to all domains.</td></tr>
+  <tr><td>FR5</td><td>An offer can target <strong>zero or more specialisations</strong> – none means open to all specialisations.</td></tr>
+  <tr><td>FR6</td><td>Minimum grade is optional – empty means no grade criteria.</td></tr>
+  <tr><td>FR7</td><td>An Admin can view, edit and delete offers; a Normal User can only view them.</td></tr>
+  <tr><td>FR8</td><td>Organisation, domain and specialisation choices come from the database (drop-down / multi-select).</td></tr>
+</table>
+<h2>2.2 Non-functional requirements</h2>
+<table>
+  <tr><th>ID</th><th>Requirement</th><th>How it is met</th></tr>
+  <tr><td>NFR1</td><td>Not limited to the happy path; expected errors never cause a 500.</td><td>Bean Validation, service-level rules, global exception handler, JSON security errors.</td></tr>
+  <tr><td>NFR2</td><td>Separate accounts for Admin and Normal User.</td><td>Two Google accounts registered in different departments.</td></tr>
+  <tr><td>NFR3</td><td>Data integrity.</td><td>PK / UNIQUE / CHECK / FK constraints in the database as the last line of defence.</td></tr>
+  <tr><td>NFR4</td><td>Security.</td><td>OAuth login, RBAC on URL and method level, CSRF protection, secrets in environment variables.</td></tr>
+  <tr><td>NFR5</td><td>Maintainability.</td><td>Layered architecture, DTOs, automated tests, documented change points.</td></tr>
+</table>
+
+<!-- ============================================================ 3 -->
+<h1>3. Technology Stack</h1>
+<table>
+  <tr><th>Layer</th><th>Technology</th></tr>
+  <tr><td>Front-end</td><td>React 18, React Router 6, Vite 5 (dev server with API proxy), plain CSS</td></tr>
+  <tr><td>Back-end</td><td>Java 17, Spring Boot 3.3 – Spring Web, Spring Data JPA (Hibernate 6), Bean Validation, Spring Security, OAuth2 Client, Lombok</td></tr>
+  <tr><td>Database</td><td>MariaDB 10.4 (XAMPP, MySQL compatible), MariaDB JDBC driver</td></tr>
+  <tr><td>Authentication</td><td>Google OAuth 2.0 / OpenID Connect</td></tr>
+  <tr><td>Testing</td><td>JUnit 5, Spring Boot Test, MockMvc, Spring Security Test, AssertJ</td></tr>
+  <tr><td>Build / VCS</td><td>Maven, npm, Git &amp; GitHub</td></tr>
+</table>
+
+<!-- ============================================================ 4 -->
+<h1 class="page-break">4. System Architecture</h1>
+<p>The application follows a layered architecture. Each layer only talks to the one below it; data crosses the API
+boundary as DTOs, never as JPA entities.</p>
+<div class="figure">{{ARCH_DIAGRAM}}</div>
+<div class="caption">Figure 1 – Layered architecture and request flow</div>
+<table>
+  <tr><th>Layer</th><th>Responsibility</th><th>Main classes / files</th></tr>
+  <tr><td>Presentation (React)</td><td>Pages, forms, client-side validation, error display</td><td><code>OffersPage</code>, <code>OfferFormPage</code>, <code>LoginPage</code>, <code>AuthContext</code></td></tr>
+  <tr><td>API client</td><td>Session cookie, CSRF header, error parsing</td><td><code>api/client.js</code>, <code>offerApi.js</code>, <code>authApi.js</code></td></tr>
+  <tr><td>Security</td><td>Login, role assignment, access rules, CSRF</td><td><code>SecurityConfig</code>, <code>ErpOidcUserService</code>, <code>RoleService</code></td></tr>
+  <tr><td>Controller</td><td>HTTP mapping, request validation (<code>@Valid</code>), status codes</td><td><code>PlacementController</code>, <code>LookupController</code>, <code>AuthController</code></td></tr>
+  <tr><td>Service</td><td>Business rules, transactions</td><td><code>PlacementService</code>, <code>LookupService</code></td></tr>
+  <tr><td>Mapper / DTO</td><td>Entity ↔ API representation</td><td><code>PlacementMapper</code>, <code>PlacementRequest</code>, <code>PlacementResponse</code></td></tr>
+  <tr><td>Repository</td><td>Data access (Spring Data JPA)</td><td><code>PlacementRepository</code>, <code>OrganisationRepository</code>, …</td></tr>
+  <tr><td>Database</td><td>Persistent storage and integrity constraints</td><td><code>academic_erp</code> schema</td></tr>
+</table>
+
+<!-- ============================================================ 5 -->
+<h1 class="page-break">5. Database Design</h1>
+<p>The complete database design (conceptual, logical and implementation design with the full SQL scripts) is
+submitted separately as <code>docs/Database_Design.pdf</code>. A summary follows.</p>
+<h2>5.1 Class diagram (conceptual design)</h2>
+<div class="figure">{{CLASS_DIAGRAM}}</div>
+<div class="caption">Figure 2 – Class diagram of the classes relevant to use case 8.4</div>
+
+<h2>5.2 Storing “multiple or none”</h2>
+<ul>
+  <li><code>placement_filter</code> holds one row per selected domain <em>or</em> specialisation
+      (a CHECK constraint enforces exactly one of the two per row).</li>
+  <li>No domain rows ⇒ open to all domains; no specialisation rows ⇒ open to all specialisations.</li>
+  <li><code>placement.minimum_grade</code> is nullable ⇒ NULL means no grade criteria.</li>
+</ul>
+
+<h2>5.3 Tables (logical design)</h2>
+<table>
+  <tr><th>Table</th><th>Key columns</th><th>Constraints</th></tr>
+  <tr><td><code>departments</code></td><td>department_id, name, capacity</td><td>UNIQUE(name), CHECK capacity &gt; 0</td></tr>
+  <tr><td><code>employees</code></td><td>employee_id, email, department_id</td><td>UNIQUE(email), FK → departments (RESTRICT)</td></tr>
+  <tr><td><code>organisations</code></td><td>id, name, address</td><td>UNIQUE(name)</td></tr>
+  <tr><td><code>domains</code></td><td>domain_id, program, batch, capacity, qualification</td><td>UNIQUE(program, batch)</td></tr>
+  <tr><td><code>specialisation</code></td><td>specialisation_id, code, name, …</td><td>UNIQUE(code)</td></tr>
+  <tr><td><code>placement</code></td><td>id, organisation_id, profile, description, intake, minimum_grade</td><td>CHECK intake &gt; 0, CHECK grade 0–10 or NULL, FK → organisations (RESTRICT)</td></tr>
+  <tr><td><code>placement_filter</code></td><td>id, placement_id, domain_id, specialisation_id</td><td>CHECK exactly one of domain/specialisation, UNIQUE per offer, FK → placement (CASCADE), FK → domains / specialisation (RESTRICT)</td></tr>
+</table>
+
+<h2>5.4 Implementation scripts</h2>
+<table>
+  <tr><th>Script</th><th>Purpose</th></tr>
+  <tr><td><code>database/create_tables.sql</code></td><td>Database, tables, PK, UNIQUE, CHECK</td></tr>
+  <tr><td><code>database/alter_tables.sql</code></td><td>Foreign keys with referential actions</td></tr>
+  <tr><td><code>database/insert_data.sql</code></td><td>Seed data incl. Admin and Normal User accounts and sample offers</td></tr>
+  <tr><td><code>database/drop_tables.sql</code></td><td>Reset</td></tr>
+</table>
+
+<!-- ============================================================ 6 -->
+<h1 class="page-break">6. Backend Design</h1>
+<h2>6.1 Package structure</h2>
+<pre>com.academicerp.placement
+├── PlacementOfferApplication      Spring Boot entry point
+├── config/        SecurityConfig, WebConfig (CORS)
+├── controller/    PlacementController, LookupController, AuthController
+├── dto/           PlacementRequest, PlacementResponse, OrganisationResponse, DomainResponse,
+│                  SpecialisationResponse, CurrentUserResponse, ErrorResponse
+├── entity/        Department, Employee, Organisation, Domain, Specialisation, Placement, PlacementFilter
+├── exception/     ResourceNotFoundException, InvalidRequestException, DuplicateResourceException,
+│                  GlobalExceptionHandler
+├── mapper/        PlacementMapper
+├── repository/    PlacementRepository, OrganisationRepository, DomainRepository,
+│                  SpecialisationRepository, EmployeeRepository
+├── security/      Role, RoleService, ErpOidcUserService, JsonSecurityErrorWriter
+└── service/       PlacementService, LookupService</pre>
+
+<h2>6.2 REST API</h2>
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Description</th><th>Access</th><th>Success</th></tr>
+  <tr><td>GET</td><td><code>/api/offers</code></td><td>List all offers</td><td>ADMIN, USER</td><td>200</td></tr>
+  <tr><td>GET</td><td><code>/api/offers/{id}</code></td><td>Get one offer</td><td>ADMIN, USER</td><td>200</td></tr>
+  <tr><td>POST</td><td><code>/api/offers</code></td><td>Create an offer</td><td>ADMIN</td><td>201 + Location</td></tr>
+  <tr><td>PUT</td><td><code>/api/offers/{id}</code></td><td>Update an offer</td><td>ADMIN</td><td>200</td></tr>
+  <tr><td>DELETE</td><td><code>/api/offers/{id}</code></td><td>Delete an offer</td><td>ADMIN</td><td>204</td></tr>
+  <tr><td>GET</td><td><code>/api/organisations</code>, <code>/api/domains</code>, <code>/api/specialisations</code></td><td>Drop-down data</td><td>ADMIN, USER</td><td>200</td></tr>
+  <tr><td>GET</td><td><code>/api/auth/me</code></td><td>Current user and role; issues CSRF cookie</td><td>ADMIN, USER</td><td>200</td></tr>
+  <tr><td>POST</td><td><code>/api/auth/logout</code></td><td>End session</td><td>ADMIN, USER</td><td>204</td></tr>
+</table>
+<p>Example request body (domain / specialisation lists and minimum grade may be omitted or empty):</p>
+<pre>{
+  "organisationId": 1,
+  "profile": "Software Engineer",
+  "description": "Backend and distributed systems",
+  "intake": 5,
+  "minimumGrade": 8.0,
+  "domainIds": [1, 3],
+  "specialisationIds": [1, 2]
+}</pre>
+
+<h2>6.3 Key design points</h2>
+<ul>
+  <li><strong>Transactions</strong> – service methods are <code>@Transactional</code>; reads are <code>readOnly</code>.</li>
+  <li><strong>No N+1 queries</strong> – <code>@EntityGraph</code> loads an offer with its organisation and filters in one query.</li>
+  <li><strong>Composition</strong> – <code>Placement.filters</code> uses <code>cascade = ALL, orphanRemoval = true</code>;
+      on update old filters are removed and flushed before new ones are inserted, so the
+      <code>UNIQUE(placement_id, domain_id)</code> key is never violated by Hibernate's insert-before-delete flush order.</li>
+  <li><strong>Schema ownership</strong> – the SQL scripts own the schema; Hibernate runs with
+      <code>ddl-auto=validate</code> and refuses to start if entities and tables disagree.</li>
+  <li><strong>Configuration</strong> – database URL / credentials and OAuth credentials are read from environment variables.</li>
+</ul>
+
+<!-- ============================================================ 7 -->
+<h1 class="page-break">7. Security – Google OAuth &amp; RBAC</h1>
+<h2>7.1 Login flow</h2>
+<ol>
+  <li>The user clicks <em>Sign in with Google</em>; the browser goes to <code>/oauth2/authorization/google</code>.</li>
+  <li>Spring Security redirects to Google; after consent Google redirects to <code>/login/oauth2/code/google</code>.</li>
+  <li><code>ErpOidcUserService</code> verifies the e-mail and looks it up in <code>employees</code>:
+      Outreach → <code>ROLE_ADMIN</code>, other department → <code>ROLE_USER</code>, not found → login rejected.</li>
+  <li>On success a session cookie is created and the browser returns to the React app; on failure it is sent to
+      <code>/login?error=&lt;reason&gt;</code>, where the reason is displayed.</li>
+  <li>The React app calls <code>/api/auth/me</code> to obtain the user, the role and the CSRF cookie.</li>
+</ol>
+
+<h2>7.2 Access control matrix</h2>
+<table>
+  <tr><th>Operation</th><th>Anonymous</th><th>Normal User</th><th>Admin</th></tr>
+  <tr><td>View offers and drop-down data</td><td>401</td><td>✔</td><td>✔</td></tr>
+  <tr><td>Create / update / delete offer</td><td>401 / 403</td><td>403</td><td>✔</td></tr>
+  <tr><td>Front-end routes <code>/offers/new</code>, <code>/offers/:id/edit</code></td><td>→ login</td><td>“No permission”</td><td>✔</td></tr>
+</table>
+<p>Write access is enforced twice: by URL rules in <code>SecurityConfig</code> (so a Normal User gets 403 even before
+the body is validated) and by <code>@PreAuthorize("hasRole('ADMIN')")</code> on the controller methods.</p>
+
+<h2>7.3 Other measures</h2>
+<ul>
+  <li><strong>CSRF</strong> – the token is issued in the <code>XSRF-TOKEN</code> cookie and must be echoed in the
+      <code>X-XSRF-TOKEN</code> header on every write request.</li>
+  <li><strong>Secrets</strong> – the Google client id and secret are read from <code>GOOGLE_CLIENT_ID</code> /
+      <code>GOOGLE_CLIENT_SECRET</code>; only placeholders are committed.</li>
+  <li><strong>Separate accounts</strong> – Admin and Normal User use two different Google accounts.</li>
+</ul>
+
+<!-- ============================================================ 8 -->
+<h1>8. Validation &amp; Exception Handling</h1>
+<p>Validation happens in three layers: the React form (immediate feedback), the back-end (authoritative) and the
+database (integrity constraints). Every expected error is returned as a 4xx response in one JSON format:</p>
+<pre>{ "timestamp": "...", "status": 400, "error": "Bad Request", "message": "Validation failed",
+  "path": "/api/offers", "fieldErrors": { "intake": "Maximum intake must be at least 1" } }</pre>
+<table>
+  <tr><th>Situation</th><th>Handled by</th><th>Status</th></tr>
+  <tr><td>Missing organisation / profile / intake; intake outside 1–1000; grade outside 0–10 or &gt; 2 decimals</td><td><code>PlacementRequest</code> Bean Validation</td><td>400 + fieldErrors</td></tr>
+  <tr><td>Organisation does not exist</td><td><code>PlacementService</code> → <code>ResourceNotFoundException</code></td><td>404</td></tr>
+  <tr><td>Selected domain / specialisation does not exist</td><td><code>PlacementService</code> → <code>InvalidRequestException</code></td><td>400 (lists missing ids)</td></tr>
+  <tr><td>Same profile already offered by the organisation</td><td><code>PlacementService</code> → <code>DuplicateResourceException</code></td><td>409</td></tr>
+  <tr><td>Offer not found (view / edit / delete)</td><td><code>ResourceNotFoundException</code></td><td>404</td></tr>
+  <tr><td>Malformed JSON, wrong value type, invalid path id</td><td><code>GlobalExceptionHandler</code></td><td>400</td></tr>
+  <tr><td>Unsupported method / media type, unknown URL</td><td><code>GlobalExceptionHandler</code></td><td>405 / 415 / 404</td></tr>
+  <tr><td>Database constraint violation</td><td><code>GlobalExceptionHandler</code></td><td>409</td></tr>
+  <tr><td>Not logged in</td><td><code>JsonSecurityErrorWriter</code></td><td>401</td></tr>
+  <tr><td>Not an Admin, or missing CSRF token</td><td><code>JsonSecurityErrorWriter</code>, <code>GlobalExceptionHandler</code></td><td>403</td></tr>
+  <tr><td>Back-end unreachable</td><td>React <code>api/client.js</code></td><td>“Cannot reach the server”</td></tr>
+</table>
+<p>Duplicate ids in a selection are silently ignored. Only genuinely unexpected failures return 500, with a generic
+message; details are written to the server log.</p>
+
+<!-- ============================================================ 9 -->
+<h1 class="page-break">9. Frontend Design</h1>
+<table>
+  <tr><th>Route</th><th>Page</th><th>Access</th></tr>
+  <tr><td><code>/login</code></td><td>Google sign-in button; shows the reason if login was rejected</td><td>Anyone</td></tr>
+  <tr><td><code>/offers</code></td><td>Offer table: organisation, profile, domains, specialisations, minimum grade, intake; Edit / Delete for Admin</td><td>Admin, User</td></tr>
+  <tr><td><code>/offers/new</code></td><td>Create form</td><td>Admin</td></tr>
+  <tr><td><code>/offers/:id/edit</code></td><td>Edit form (pre-filled)</td><td>Admin</td></tr>
+</table>
+<table>
+  <tr><th>Component</th><th>Purpose</th></tr>
+  <tr><td><code>AuthContext</code></td><td>Loads the current user from <code>/api/auth/me</code>; exposes <code>user</code>, <code>isAdmin</code>, <code>logout</code></td></tr>
+  <tr><td><code>ProtectedRoute</code></td><td>Redirects anonymous users to <code>/login</code>; blocks pages that need a role</td></tr>
+  <tr><td><code>Navbar</code></td><td>Name, photo, ADMIN / USER badge, logout</td></tr>
+  <tr><td><code>CheckboxGroup</code></td><td>Multi-select with Select all / Clear; empty selection labelled “open to all”</td></tr>
+  <tr><td><code>api/client.js</code></td><td>Fetch wrapper: credentials, CSRF header, <code>ApiError</code> with status and field errors</td></tr>
+</table>
+<p>In the offer form, “multiple or none” is presented explicitly: domains and specialisations are checkbox lists
+where nothing selected means <em>open to all</em>, and the minimum grade has its own checkbox – unticked means
+<em>no minimum grade</em>. In the list, empty constraints are shown as “All domains”, “All specialisations” and
+“No minimum”.</p>
+
+<!-- ============================================================ 11 -->
+<h1 class="page-break">10. Testing</h1>
+<h2>10.1 Automated tests</h2>
+<p>Run with <code>mvn test</code> in <code>backend/</code>. Tests run against the local database inside a
+transaction that is rolled back, so the data is left unchanged.</p>
+<table>
+  <tr><th>Test class</th><th>Tests</th><th>What is verified</th><th>Result</th></tr>
+  <tr><td><code>PlacementServiceTest</code></td><td>8</td><td>Offer with no constraints; multiple constraints with duplicate ids; unknown organisation (404); unknown domain ids (400); duplicate profile (409); update re-using a domain; delete then get (404); request validation rules</td><td class="pass">Pass</td></tr>
+  <tr><td><code>SecurityAccessTest</code></td><td>9</td><td>Anonymous → 401; User can read; User cannot create / update / delete (403), even with an invalid body; Admin can create (201); missing CSRF → 403; Admin invalid body → 400 with field errors; <code>/me</code> returns role; logout → 204</td><td class="pass">Pass</td></tr>
+  <tr><td><code>RoleServiceTest</code></td><td>4</td><td>Outreach → ADMIN; other department → USER; case-insensitive e-mail; unknown / blank → rejected</td><td class="pass">Pass</td></tr>
+  <tr><td><code>CsrfCookieTest</code></td><td>1</td><td><code>/api/auth/me</code> issues a JavaScript-readable <code>XSRF-TOKEN</code> cookie</td><td class="pass">Pass</td></tr>
+  <tr><th colspan="1">Total</th><th>22</th><th></th><th class="pass">22 / 22</th></tr>
+</table>
+
+<h2>10.2 Manual test cases</h2>
+<table>
+  <tr><th>#</th><th>Scenario</th><th>Expected result</th></tr>
+  <tr><td>T1</td><td>Login as Admin</td><td>Offer list with ADMIN badge and New / Edit / Delete</td></tr>
+  <tr><td>T2</td><td>Login as Normal User</td><td>Offer list with USER badge, read-only</td></tr>
+  <tr><td>T3</td><td>Login with an unregistered Google account</td><td>Login page shows “Account … is not registered as an employee”</td></tr>
+  <tr><td>T4</td><td>Create offer with 2 domains, no specialisation, grade 7.5</td><td>201; list shows both domains and “All specialisations”</td></tr>
+  <tr><td>T5</td><td>Create offer with no domains, no specialisations, no grade</td><td>List shows “All domains”, “All specialisations”, “No minimum”</td></tr>
+  <tr><td>T6</td><td>Edit offer: remove grade, change domains</td><td>200; list updated</td></tr>
+  <tr><td>T7</td><td>Delete offer with confirmation</td><td>204; row removed; filters removed by cascade</td></tr>
+  <tr><td>T8</td><td>Submit empty form / intake 0 / grade 11</td><td>Field errors shown, nothing saved</td></tr>
+  <tr><td>T9</td><td>Create “Software Engineer” for Google again</td><td>409 banner “already exists for Google”</td></tr>
+  <tr><td>T10</td><td>Open <code>/offers/999/edit</code></td><td>“Offer with id 999 not found”</td></tr>
+  <tr><td>T11</td><td>Normal User opens <code>/offers/new</code> or calls POST API</td><td>“No permission” page / 403 JSON</td></tr>
+  <tr><td>T12</td><td>Back-end stopped</td><td>“Cannot reach the server”</td></tr>
+  <tr><td>T13</td><td>Delete an organisation that has offers (SQL)</td><td>Rejected by FK <code>ON DELETE RESTRICT</code></td></tr>
+</table>
+
+<!-- ============================================================ 12 -->
+<h1 class="page-break">11. Installation &amp; Running</h1>
+<h2>11.1 Prerequisites</h2>
+<p>Java 17, Maven, Node.js 20, XAMPP (MariaDB/MySQL), a Google Cloud OAuth client (web application) with redirect URI
+<code>http://localhost:8080/login/oauth2/code/google</code> and both demo accounts added as test users.</p>
+<h2>11.2 Steps</h2>
+<pre># 1. Clone
+git clone {{REPO_URL}}.git
+cd ESD-mini-project
+
+# 2. Database (start MySQL in the XAMPP Control Panel first)
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/create_tables.sql"
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/alter_tables.sql"
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/insert_data.sql"
+
+# 3. Google OAuth credentials (once; then open a new terminal)
+setx GOOGLE_CLIENT_ID "&lt;client-id&gt;"
+setx GOOGLE_CLIENT_SECRET "&lt;client-secret&gt;"
+
+# 4. Backend  -> http://localhost:8080
+cd backend
+mvn spring-boot:run
+
+# 5. Frontend -> http://localhost:5173   (second terminal)
+cd frontend
+npm install
+npm run dev</pre>
+<p>The Admin and Normal User e-mails are set in <code>database/insert_data.sql</code>.</p>
+
+<!-- ============================================================ 13 -->
+<h1>12. Development History (Git Commits)</h1>
+<p>The project was developed incrementally, one section per commit:
+<a href="{{REPO_URL}}/commits/main">{{REPO_URL}}/commits/main</a></p>
+{{COMMITS}}
+
+<!-- ============================================================ 14 -->
+<h1 class="page-break">13. Extending the Software</h1>
+<p>Where to make changes for typical new or modified features:</p>
+<table>
+  <tr><th>Change</th><th>Places to modify</th></tr>
+  <tr><td>New offer field (e.g. package / CTC)</td><td><code>alter_*.sql</code> → <code>Placement</code> entity → <code>PlacementRequest</code> / <code>PlacementResponse</code> → <code>PlacementMapper</code> → <code>PlacementService.applyFields()</code> → <code>OfferFormPage.jsx</code> (form state, validate, toRequest, fromOffer, input) → <code>OffersPage.jsx</code> (column)</td></tr>
+  <tr><td>New eligibility constraint type (e.g. graduation year)</td><td>New nullable column + extended XOR CHECK in <code>placement_filter</code> → <code>PlacementFilter</code> → request/response lists → <code>PlacementService.addFilters()</code> → <code>PlacementMapper</code> → new <code>CheckboxGroup</code> in the form</td></tr>
+  <tr><td>New domain / specialisation / organisation</td><td>Data only – <code>INSERT</code>; drop-downs read from the API</td></tr>
+  <tr><td>New Admin user</td><td>Insert an employee in the Outreach department (+ Google test user)</td></tr>
+  <tr><td>Different Admin department</td><td><code>app.admin-department</code> in <code>application.properties</code></td></tr>
+  <tr><td>New role</td><td><code>Role</code> enum → <code>RoleService</code> → <code>SecurityConfig</code> / <code>@PreAuthorize</code> → <code>ProtectedRoute</code></td></tr>
+  <tr><td>Changed validation rule</td><td><code>PlacementRequest</code> annotation + <code>OfferFormPage.validate()</code> (+ DB CHECK)</td></tr>
+  <tr><td>New business rule</td><td><code>PlacementService</code> (+ exception mapping in <code>GlobalExceptionHandler</code>)</td></tr>
+  <tr><td>New endpoint</td><td>Repository → Service → Controller → <code>SecurityConfig</code> → <code>offerApi.js</code> → page</td></tr>
+</table>
+
+<!-- ============================================================ 15 -->
+<h1>14. Conclusion &amp; Future Work</h1>
+<p>The project delivers the complete “Placement Add Offer” use case: Outreach employees log in with Google, create
+offers whose domain, specialisation and minimum-grade constraints may each be multiple or empty, and manage them,
+while other users have read-only access. The application is layered as covered in class, protects data with
+constraints in every layer, and handles all expected error cases with meaningful responses instead of server errors.
+It is covered by 22 automated tests and was built in progressive, documented commits.</p>
+<h2>Possible enhancements</h2>
+<ul>
+  <li>Search, filter and paginate offers (by organisation, domain, specialisation).</li>
+  <li>Audit columns (created by / created at) recording which Outreach employee created each offer.</li>
+  <li>Integration with use case 8.5 – showing each student only the offers they are eligible for.</li>
+  <li>Front-end unit tests (Vitest, React Testing Library) and containerised deployment (Docker).</li>
+</ul>
+
+<!-- ============================================================ 16 -->
+<h1>15. References</h1>
+<ol>
+  <li>Academic ERP – Project Use Cases and Reference UML, CSE513B.</li>
+  <li>Spring Boot Reference Documentation – https://docs.spring.io/spring-boot/</li>
+  <li>Spring Security Reference – OAuth2 Login, CSRF – https://docs.spring.io/spring-security/reference/</li>
+  <li>Google Identity – OpenID Connect – https://developers.google.com/identity/openid-connect/openid-connect</li>
+  <li>Hibernate ORM User Guide – https://hibernate.org/orm/documentation/</li>
+  <li>React Documentation – https://react.dev/ ; Vite – https://vitejs.dev/</li>
+  <li>MariaDB Knowledge Base – CHECK and FOREIGN KEY constraints – https://mariadb.com/kb/</li>
+</ol>
+
+</body>
+</html>
