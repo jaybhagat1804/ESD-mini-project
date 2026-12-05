@@ -1,0 +1,31 @@
+# ---------- Java / Maven ----------
+target/
+*.class
+*.jar
+*.war
+*.log
+hs_err_pid*
+
+# ---------- Node / React ----------
+node_modules/
+dist/
+build/
+.vite/
+npm-debug.log*
+
+# ---------- Secrets / local config ----------
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+
+# ---------- Uploaded files ----------
+uploads/
+
+# ---------- IDE / OS ----------
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
