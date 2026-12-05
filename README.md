@@ -72,7 +72,7 @@ To reset, run `database/drop_tables.sql` first, then the three scripts above.
 - [x] Section 1 – Repository setup
 - [x] Section 2 – Database scripts
 - [x] Section 3 – Backend skeleton & JPA entities
-- [ ] Section 4 – Repositories, DTOs, services, validation & exception handling
+- [x] Section 4 – Repositories, DTOs, services, validation & exception handling
 - [ ] Section 5 – REST controllers
 - [ ] Section 6 – Google OAuth + RBAC
 - [ ] Section 7 – Frontend skeleton & login
@@ -90,3 +90,26 @@ Runs on `http://localhost:8080`. DB connection defaults to `root` with no passwo
 (XAMPP default); override with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` env vars.
 Hibernate runs with `ddl-auto=validate`, so the app refuses to start if the entities
 and the SQL scripts drift apart.
+
+## Tests
+
+```
+cd backend
+mvn test
+```
+
+`PlacementServiceTest` runs against the local `academic_erp` database (MySQL must be
+running and seeded). Each test is rolled back, so the data is left unchanged.
+
+## Business rules & error handling
+
+| Rule | Where | Response |
+|------|-------|----------|
+| Required fields, intake 1–1000, grade 0–10 (2 decimals) | `PlacementRequest` (Bean Validation) | 400 + `fieldErrors` |
+| Organisation must exist | `PlacementService` | 404 |
+| Every selected domain / specialisation must exist | `PlacementService` | 400 listing missing ids |
+| Duplicate ids in a selection are ignored | `PlacementService` | – |
+| One offer per (organisation, profile), case-insensitive | `PlacementService` | 409 |
+| Offer not found on read / update / delete | `PlacementService` | 404 |
+| Malformed JSON / wrong types | `GlobalExceptionHandler` | 400 |
+| DB constraint violation | `GlobalExceptionHandler` | 409 |
