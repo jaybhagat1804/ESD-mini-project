@@ -73,7 +73,7 @@ To reset, run `database/drop_tables.sql` first, then the three scripts above.
 - [x] Section 2 – Database scripts
 - [x] Section 3 – Backend skeleton & JPA entities
 - [x] Section 4 – Repositories, DTOs, services, validation & exception handling
-- [ ] Section 5 – REST controllers
+- [x] Section 5 – REST controllers
 - [ ] Section 6 – Google OAuth + RBAC
 - [ ] Section 7 – Frontend skeleton & login
 - [ ] Section 8 – Offer create / list UI
@@ -113,3 +113,45 @@ running and seeded). Each test is rolled back, so the data is left unchanged.
 | Offer not found on read / update / delete | `PlacementService` | 404 |
 | Malformed JSON / wrong types | `GlobalExceptionHandler` | 400 |
 | DB constraint violation | `GlobalExceptionHandler` | 409 |
+
+## REST API
+
+Base URL: `http://localhost:8080/api`
+
+| Method | Endpoint | Description | Success |
+|--------|----------|-------------|---------|
+| GET | `/offers` | List all offers (newest first) | 200 |
+| GET | `/offers/{id}` | Get one offer | 200 |
+| POST | `/offers` | Create an offer | 201 + `Location` header |
+| PUT | `/offers/{id}` | Update an offer (replaces its domains / specialisations) | 200 |
+| DELETE | `/offers/{id}` | Delete an offer and its filters | 204 |
+| GET | `/organisations` | Organisation drop-down | 200 |
+| GET | `/domains` | Domain drop-down | 200 |
+| GET | `/specialisations` | Specialisation drop-down | 200 |
+
+Example request body (`domainIds` / `specialisationIds` / `minimumGrade` may be omitted or empty):
+
+```json
+{
+  "organisationId": 1,
+  "profile": "Software Engineer",
+  "description": "Backend and distributed systems",
+  "intake": 5,
+  "minimumGrade": 8.0,
+  "domainIds": [1, 3],
+  "specialisationIds": [1, 2]
+}
+```
+
+Error responses share one format:
+
+```json
+{
+  "timestamp": "2026-12-05T11:51:36.98",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Validation failed",
+  "path": "/api/offers",
+  "fieldErrors": { "intake": "Maximum intake must be at least 1" }
+}
+```
