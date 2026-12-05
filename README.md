@@ -44,6 +44,19 @@ Separate Google accounts are used for the Admin and Normal User logins.
 | Backend | Spring Boot 3 (Java 17), Spring Data JPA, Spring Security OAuth2 |
 | Database | MySQL 8 |
 
+## Database setup
+
+Start MySQL from the XAMPP Control Panel, then run from the project root
+(`insert_data.sql` contains the Admin / Normal User Google emails):
+
+```
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/create_tables.sql"
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/alter_tables.sql"
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/insert_data.sql"
+```
+
+To reset, run `database/drop_tables.sql` first, then the three scripts above.
+
 ## Project structure (planned)
 
 ```
@@ -57,7 +70,7 @@ Separate Google accounts are used for the Admin and Normal User logins.
 ## Development progress
 
 - [x] Section 1 – Repository setup
-- [ ] Section 2 – Database scripts
+- [x] Section 2 – Database scripts
 - [ ] Section 3 – Backend skeleton & JPA entities
 - [ ] Section 4 – Repositories, DTOs, services, validation & exception handling
 - [ ] Section 5 – REST controllers
