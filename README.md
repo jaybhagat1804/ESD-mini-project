@@ -76,7 +76,7 @@ To reset, run `database/drop_tables.sql` first, then the three scripts above.
 - [x] Section 5 – REST controllers
 - [x] Section 6 – Google OAuth + RBAC
 - [x] Section 7 – Frontend skeleton & login
-- [ ] Section 8 – Offer create / list UI
+- [x] Section 8 – Offer create / list UI
 - [ ] Section 9 – Database design document & demo notes
 
 ## Running the backend
@@ -110,10 +110,19 @@ Open `http://localhost:5173`. The Vite dev server proxies `/api` to the backend 
 port 8080, so the browser talks to a single origin and the session / `XSRF-TOKEN`
 cookies work without CORS. Both the backend and the frontend must be running.
 
-| Path | Page |
-|------|------|
-| `/login` | "Sign in with Google"; shows the reason if the backend rejected the login |
-| `/offers` | Protected; requires login |
+| Path | Page | Access |
+|------|------|--------|
+| `/login` | "Sign in with Google"; shows the reason if the backend rejected the login | Anyone |
+| `/offers` | Offer list: organisation, profile, domains, specialisations, min. grade, intake | ADMIN, USER |
+| `/offers/new` | Create offer form | ADMIN |
+| `/offers/:id/edit` | Edit offer form (pre-filled) | ADMIN |
+
+Delete is done from the list with an inline confirmation. Empty domain / specialisation
+selections are shown as "All domains" / "All specialisations", an empty grade as "No minimum".
+
+Form errors are shown in two layers: client-side checks (same rules as the backend) under
+each field, and backend errors (`fieldErrors` → under the field; 404 / 409 / 400 messages →
+banner at the top), so the server-side validation is still visible when demonstrated.
 
 ## Tests
 
