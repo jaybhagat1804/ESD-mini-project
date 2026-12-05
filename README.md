@@ -42,7 +42,7 @@ Separate Google accounts are used for the Admin and Normal User logins.
 |-------|------------|
 | Frontend | React (Vite) |
 | Backend | Spring Boot 3 (Java 17), Spring Data JPA, Spring Security OAuth2 |
-| Database | MySQL 8 |
+| Database | MariaDB 10.4 (XAMPP, MySQL compatible) |
 
 ## Database setup
 
@@ -71,10 +71,22 @@ To reset, run `database/drop_tables.sql` first, then the three scripts above.
 
 - [x] Section 1 – Repository setup
 - [x] Section 2 – Database scripts
-- [ ] Section 3 – Backend skeleton & JPA entities
+- [x] Section 3 – Backend skeleton & JPA entities
 - [ ] Section 4 – Repositories, DTOs, services, validation & exception handling
 - [ ] Section 5 – REST controllers
 - [ ] Section 6 – Google OAuth + RBAC
 - [ ] Section 7 – Frontend skeleton & login
 - [ ] Section 8 – Offer create / list UI
 - [ ] Section 9 – Database design document & demo notes
+
+## Running the backend
+
+```
+cd backend
+mvn spring-boot:run
+```
+
+Runs on `http://localhost:8080`. DB connection defaults to `root` with no password
+(XAMPP default); override with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` env vars.
+Hibernate runs with `ddl-auto=validate`, so the app refuses to start if the entities
+and the SQL scripts drift apart.
