@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Database Design – Placement Add Offer (8.4)</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1f2937; line-height: 1.45; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  h2 { font-size: 14pt; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #2563eb; }
+  h3 { font-size: 11.5pt; margin: 16px 0 6px; }
+  .subtitle { color: #6b7280; margin: 0 0 14px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 12px; font-size: 9.5pt; }
+  th, td { border: 1px solid #d1d5db; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #f3f4f6; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f4f6; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 8pt; background: #f9fafb; border: 1px solid #e5e7eb;
+        padding: 8px; white-space: pre-wrap; word-break: break-word; }
+  .diagram { border: 1px solid #e5e7eb; padding: 6px; margin: 8px 0; }
+  .note { background: #eff6ff; border-left: 3px solid #2563eb; padding: 6px 10px; margin: 8px 0; }
+  .page-break { page-break-before: always; }
+  .pk { font-weight: 600; }
+  .fk { color: #1d4ed8; }
+  ul { margin: 4px 0 8px 18px; padding: 0; }
+</style>
+</head>
+<body>
+
+<h1>Database Design</h1>
+<p class="subtitle">
+  CSE513B Enterprise Software Development – Mini Project<br>
+  Academic ERP · Use case <strong>8.4 Placement Add Offer</strong><br>
+  Database: <code>academic_erp</code> (MariaDB 10.4 / MySQL compatible)
+</p>
+
+<div class="note">
+  <strong>Use case.</strong> An employee of the Outreach department logs in and creates a placement offer with an
+  organisation, domains, specialisations, minimum grade and maximum intake. For every constraint the user may
+  select multiple options or none (e.g. no minimum grade, or open to all domains).
+</div>
+
+<h3>Contents</h3>
+<ol>
+  <li>Conceptual design – class diagram</li>
+  <li>Logical design – object-relational (OR) mapping</li>
+  <li>Implementation design – <code>create_tables.sql</code>, <code>alter_tables.sql</code>, <code>insert_data.sql</code></li>
+</ol>
+
+<!-- ================================================================ -->
+<h2>1. Conceptual Design – Class Diagram</h2>
+
+<p>Only the classes needed for this use case are modelled. <em>Department</em> and <em>Employee</em> are required for
+login and role-based access (an Outreach employee is the Admin); <em>Organisation</em>, <em>Domain</em> and
+<em>Specialisation</em> are the master data an offer refers to.</p>
+
+<div class="diagram">{{CLASS_DIAGRAM}}</div>
+
+<h3>Associations</h3>
+<table>
+  <tr><th>Association</th><th>Multiplicity</th><th>Meaning</th></tr>
+  <tr><td>Employee → Department</td><td>* … 1</td><td>Every employee works in exactly one department; the department decides the role (Outreach → ADMIN, others → USER).</td></tr>
+  <tr><td>Placement → Organisation</td><td>* … 1</td><td>Every offer is made by exactly one organisation; an organisation may make many offers.</td></tr>
+  <tr><td>Placement ◆→ PlacementFilter</td><td>1 … 0..*</td><td>Composition: the eligibility filters belong to the offer and are deleted with it.</td></tr>
+  <tr><td>PlacementFilter → Domain</td><td>* … 0..1</td><td>A filter row may restrict the offer to one domain.</td></tr>
+  <tr><td>PlacementFilter → Specialisation</td><td>* … 0..1</td><td>A filter row may restrict the offer to one specialisation.</td></tr>
+</table>
+
+<h3>Design decisions for “multiple or none”</h3>
+<ul>
+  <li>Conceptually an offer has a <strong>0..* to 0..*</strong> association with Domain and with Specialisation.
+      Following the Academic ERP reference model, both are realised through one association class,
+      <strong>PlacementFilter</strong>, constrained by <code>{xor}</code>: each filter refers to
+      <em>exactly one</em> domain <em>or</em> one specialisation.</li>
+  <li><strong>No domain filters</strong> ⇒ the offer is open to all domains; <strong>no specialisation filters</strong>
+      ⇒ open to all specialisations.</li>
+  <li><strong>minimumGrade [0..1]</strong> is optional: <code>null</code> ⇒ no grade criteria.</li>
+  <li>An organisation may not have two offers with the same profile (business rule enforced in the service layer).</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 class="page-break">2. Logical Design – OR Mapping</h2>
+
+<h3>Mapping rules applied</h3>
+<table>
+  <tr><th>Object model</th><th>Relational model</th></tr>
+  <tr><td>Class</td><td>Table (one table per class)</td></tr>
+  <tr><td>Object identity</td><td>Surrogate primary key, <code>INT AUTO_INCREMENT</code></td></tr>
+  <tr><td>Attribute</td><td>Column; mandatory → <code>NOT NULL</code>, optional [0..1] → nullable</td></tr>
+  <tr><td>Unique attribute (email, code, name)</td><td><code>UNIQUE</code> constraint</td></tr>
+  <tr><td>Many-to-one association</td><td>Foreign key column on the “many” side</td></tr>
+  <tr><td>Many-to-many association (Placement ↔ Domain / Specialisation)</td><td>Association table <code>placement_filter</code> with foreign keys to both sides</td></tr>
+  <tr><td>Composition (Placement ◆ PlacementFilter)</td><td>FK with <code>ON DELETE CASCADE</code></td></tr>
+  <tr><td>Plain association to master data</td><td>FK with <code>ON DELETE RESTRICT</code> (cannot delete data still referenced)</td></tr>
+  <tr><td><code>{xor}</code> constraint, value ranges</td><td><code>CHECK</code> constraints</td></tr>
+  <tr><td>Role (enum, derived)</td><td>Not stored – derived from <code>employees.department_id</code> at login</td></tr>
+</table>
+
+<h3>Class → table mapping</h3>
+<table>
+  <tr><th>Class (JPA entity)</th><th>Table</th><th>Columns (<span class="pk">PK</span>, <span class="fk">FK</span>)</th></tr>
+  <tr><td>Department</td><td><code>departments</code></td>
+      <td><span class="pk">department_id</span>, name UNIQUE, capacity CHECK &gt; 0</td></tr>
+  <tr><td>Employee</td><td><code>employees</code></td>
+      <td><span class="pk">employee_id</span>, first_name, last_name, email UNIQUE, title, photograph_path,
+          <span class="fk">department_id → departments</span></td></tr>
+  <tr><td>Organisation</td><td><code>organisations</code></td>
+      <td><span class="pk">id</span>, name UNIQUE, address</td></tr>
+  <tr><td>Domain</td><td><code>domains</code></td>
+      <td><span class="pk">domain_id</span>, program, batch, capacity CHECK &gt; 0, qualification; UNIQUE(program, batch)</td></tr>
+  <tr><td>Specialisation</td><td><code>specialisation</code></td>
+      <td><span class="pk">specialisation_id</span>, code UNIQUE, name, description, year, credits_required</td></tr>
+  <tr><td>Placement</td><td><code>placement</code></td>
+      <td><span class="pk">id</span>, <span class="fk">organisation_id → organisations</span>, profile, description,
+          intake CHECK &gt; 0, minimum_grade DECIMAL(4,2) NULL CHECK 0–10</td></tr>
+  <tr><td>PlacementFilter</td><td><code>placement_filter</code></td>
+      <td><span class="pk">id</span>, <span class="fk">placement_id → placement</span>,
+          <span class="fk">domain_id → domains</span> NULL, <span class="fk">specialisation_id → specialisation</span> NULL;
+          CHECK exactly one of domain_id / specialisation_id; UNIQUE(placement_id, domain_id), UNIQUE(placement_id, specialisation_id)</td></tr>
+</table>
+
+<h3>Attribute → column types</h3>
+<table>
+  <tr><th>Java type</th><th>SQL type</th><th>Example</th></tr>
+  <tr><td><code>Integer</code></td><td><code>INT</code></td><td>intake, batch, capacity, all ids</td></tr>
+  <tr><td><code>String</code></td><td><code>VARCHAR(n)</code></td><td>profile VARCHAR(100), description VARCHAR(1000)</td></tr>
+  <tr><td><code>BigDecimal</code></td><td><code>DECIMAL(4,2)</code></td><td>minimum_grade (exact, e.g. 7.50)</td></tr>
+  <tr><td>Object reference</td><td>FK <code>INT</code></td><td><code>Placement.organisation</code> → organisation_id</td></tr>
+  <tr><td><code>List&lt;PlacementFilter&gt;</code></td><td>(inverse side, no column)</td><td><code>@OneToMany(mappedBy = "placement")</code></td></tr>
+</table>
+
+<h3>Foreign keys and referential actions</h3>
+<table>
+  <tr><th>Constraint</th><th>Column → Reference</th><th>On delete</th><th>Reason</th></tr>
+  <tr><td>fk_employees_department</td><td>employees.department_id → departments</td><td>RESTRICT</td><td>A department with employees cannot be deleted.</td></tr>
+  <tr><td>fk_placement_organisation</td><td>placement.organisation_id → organisations</td><td>RESTRICT</td><td>An organisation with offers cannot be deleted.</td></tr>
+  <tr><td>fk_placement_filter_placement</td><td>placement_filter.placement_id → placement</td><td>CASCADE</td><td>Composition: filters are deleted with their offer.</td></tr>
+  <tr><td>fk_placement_filter_domain</td><td>placement_filter.domain_id → domains</td><td>RESTRICT</td><td>Deleting a used domain would silently open the offer to everyone.</td></tr>
+  <tr><td>fk_placement_filter_specialisation</td><td>placement_filter.specialisation_id → specialisation</td><td>RESTRICT</td><td>Same as above.</td></tr>
+</table>
+<p>All foreign keys use <code>ON UPDATE CASCADE</code>.</p>
+
+<!-- ================================================================ -->
+<h2 class="page-break">3. Implementation Design – Database Scripts</h2>
+
+<p>Following the practice discussed in class, the schema is split into three scripts, run in order. Tables are
+created first without foreign keys, so the creation order does not matter; all relationships are then added in
+the alter script. Constraints are named <code>pk_</code>, <code>uk_</code>, <code>ck_</code>, <code>fk_</code>
++ table (+ column).</p>
+
+<table>
+  <tr><th>#</th><th>Script</th><th>Contents</th></tr>
+  <tr><td>1</td><td><code>database/create_tables.sql</code></td><td>Database, tables, primary keys, unique and check constraints</td></tr>
+  <tr><td>2</td><td><code>database/alter_tables.sql</code></td><td>Foreign keys with referential actions</td></tr>
+  <tr><td>3</td><td><code>database/insert_data.sql</code></td><td>Seed data: departments, Admin / Normal User employees, domains, specialisations, organisations, sample offers</td></tr>
+  <tr><td>–</td><td><code>database/drop_tables.sql</code></td><td>Reset (drops children first)</td></tr>
+</table>
+
+<pre>C:\xampp\mysql\bin\mysql.exe -u root -e "source database/create_tables.sql"
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/alter_tables.sql"
+C:\xampp\mysql\bin\mysql.exe -u root -e "source database/insert_data.sql"</pre>
+
+<h3>3.1 create_tables.sql</h3>
+<pre>{{CREATE_TABLES}}</pre>
+
+<h3 class="page-break">3.2 alter_tables.sql</h3>
+<pre>{{ALTER_TABLES}}</pre>
+
+<h3>3.3 insert_data.sql</h3>
+<pre>{{INSERT_DATA}}</pre>
+
+</body>
+</html>

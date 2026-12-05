@@ -57,14 +57,14 @@ C:\xampp\mysql\bin\mysql.exe -u root -e "source database/insert_data.sql"
 
 To reset, run `database/drop_tables.sql` first, then the three scripts above.
 
-## Project structure (planned)
+## Project structure
 
 ```
 .
 ├── database/      SQL scripts (create_*.sql, alter_*.sql, insert_*.sql)
 ├── backend/       Spring Boot application
 ├── frontend/      React application
-└── docs/          Database design document (class diagram, OR mapping)
+└── docs/          Database_Design.pdf, DEMO_GUIDE.md, PDF generator
 ```
 
 ## Development progress
@@ -77,7 +77,7 @@ To reset, run `database/drop_tables.sql` first, then the three scripts above.
 - [x] Section 6 – Google OAuth + RBAC
 - [x] Section 7 – Frontend skeleton & login
 - [x] Section 8 – Offer create / list UI
-- [ ] Section 9 – Database design document & demo notes
+- [x] Section 9 – Database design document & demo notes
 
 ## Running the backend
 
@@ -214,3 +214,16 @@ Error responses share one format:
 
 To make another account an admin, insert it into `employees` with the Outreach department
 (the admin department name is configurable via `app.admin-department`).
+
+## Documentation
+
+| File | Contents |
+|------|----------|
+| `docs/Database_Design.pdf` | Deliverable #2: class diagram, OR mapping, SQL scripts |
+| `docs/DEMO_GUIDE.md` | Demo script (normal / exception / OAuth flows), where-to-change map, viva Q&A |
+
+Regenerate the PDF after changing the SQL scripts or the design (needs Chrome or Edge):
+
+```
+python docs/build_pdf.py
+```
