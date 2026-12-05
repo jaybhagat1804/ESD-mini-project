@@ -74,12 +74,19 @@ To reset, run `database/drop_tables.sql` first, then the three scripts above.
 - [x] Section 3 – Backend skeleton & JPA entities
 - [x] Section 4 – Repositories, DTOs, services, validation & exception handling
 - [x] Section 5 – REST controllers
-- [ ] Section 6 – Google OAuth + RBAC
+- [x] Section 6 – Google OAuth + RBAC
 - [ ] Section 7 – Frontend skeleton & login
 - [ ] Section 8 – Offer create / list UI
 - [ ] Section 9 – Database design document & demo notes
 
 ## Running the backend
+
+Set the Google OAuth credentials once (new terminal needed afterwards):
+
+```
+setx GOOGLE_CLIENT_ID "<client-id>"
+setx GOOGLE_CLIENT_SECRET "<client-secret>"
+```
 
 ```
 cd backend
@@ -105,6 +112,10 @@ running and seeded). Each test is rolled back, so the data is left unchanged.
 
 | Rule | Where | Response |
 |------|-------|----------|
+| Not logged in | `JsonSecurityErrorWriter` | 401 |
+| USER tries to create / update / delete | `SecurityConfig` + `@PreAuthorize` | 403 |
+| Missing / invalid CSRF token on a write | Spring Security CSRF filter | 403 |
+| Google account not in `employees` | `ErpOidcUserService` | login rejected, redirect with `?error=` |
 | Required fields, intake 1–1000, grade 0–10 (2 decimals) | `PlacementRequest` (Bean Validation) | 400 + `fieldErrors` |
 | Organisation must exist | `PlacementService` | 404 |
 | Every selected domain / specialisation must exist | `PlacementService` | 400 listing missing ids |
@@ -155,3 +166,24 @@ Error responses share one format:
   "fieldErrors": { "intake": "Maximum intake must be at least 1" }
 }
 ```
+
+## Authentication & authorisation
+
+1. Browser goes to `http://localhost:8080/oauth2/authorization/google` → Google login.
+2. Google redirects back to `/login/oauth2/code/google`; `ErpOidcUserService` looks up the
+   email in `employees`:
+   - department **Outreach** → `ROLE_ADMIN`
+   - any other department → `ROLE_USER`
+   - not an employee / unverified email → login rejected
+3. On success the browser is redirected to the frontend with a session cookie.
+4. `GET /api/auth/me` returns the current user and role and sets the `XSRF-TOKEN` cookie;
+   write requests must echo it in the `X-XSRF-TOKEN` header.
+5. `POST /api/auth/logout` ends the session (204).
+
+| Endpoint | Anonymous | USER | ADMIN |
+|----------|-----------|------|-------|
+| `GET /api/offers`, `GET /api/offers/{id}`, lookups, `/api/auth/me` | 401 | ✔ | ✔ |
+| `POST / PUT / DELETE /api/offers/**` | 401/403 | 403 | ✔ |
+
+To make another account an admin, insert it into `employees` with the Outreach department
+(the admin department name is configurable via `app.admin-department`).
