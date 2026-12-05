@@ -75,7 +75,7 @@ To reset, run `database/drop_tables.sql` first, then the three scripts above.
 - [x] Section 4 – Repositories, DTOs, services, validation & exception handling
 - [x] Section 5 – REST controllers
 - [x] Section 6 – Google OAuth + RBAC
-- [ ] Section 7 – Frontend skeleton & login
+- [x] Section 7 – Frontend skeleton & login
 - [ ] Section 8 – Offer create / list UI
 - [ ] Section 9 – Database design document & demo notes
 
@@ -97,6 +97,23 @@ Runs on `http://localhost:8080`. DB connection defaults to `root` with no passwo
 (XAMPP default); override with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` env vars.
 Hibernate runs with `ddl-auto=validate`, so the app refuses to start if the entities
 and the SQL scripts drift apart.
+
+## Running the frontend
+
+```
+cd frontend
+npm install        # first time only
+npm run dev
+```
+
+Open `http://localhost:5173`. The Vite dev server proxies `/api` to the backend on
+port 8080, so the browser talks to a single origin and the session / `XSRF-TOKEN`
+cookies work without CORS. Both the backend and the frontend must be running.
+
+| Path | Page |
+|------|------|
+| `/login` | "Sign in with Google"; shows the reason if the backend rejected the login |
+| `/offers` | Protected; requires login |
 
 ## Tests
 
@@ -175,7 +192,8 @@ Error responses share one format:
    - department **Outreach** → `ROLE_ADMIN`
    - any other department → `ROLE_USER`
    - not an employee / unverified email → login rejected
-3. On success the browser is redirected to the frontend with a session cookie.
+3. On success the browser is redirected to the frontend with a session cookie;
+   on failure to `/login?error=<reason>`.
 4. `GET /api/auth/me` returns the current user and role and sets the `XSRF-TOKEN` cookie;
    write requests must echo it in the `X-XSRF-TOKEN` header.
 5. `POST /api/auth/logout` ends the session (204).

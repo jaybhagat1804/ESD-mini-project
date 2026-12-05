@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .successHandler((req, res, auth) -> res.sendRedirect(frontendUrl))
                         .failureHandler((req, res, ex) -> res.sendRedirect(
                                 UriComponentsBuilder.fromUriString(frontendUrl)
+                                        .path("/login")
                                         .queryParam("error", ex.getMessage())
                                         .encode().build().toUriString())))
                 .logout(logout -> logout
